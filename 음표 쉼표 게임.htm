@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>음표 마스터 박자 퍼즐</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Jua', sans-serif;
+      touch-action: manipulation;
+    }
+    .touch-none-custom {
+      touch-action: none;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9; 
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1; 
+      border-radius: 4px;
+    }
+    .whitespace-pre-line {
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<!-- 전체 세로 여백 줄임 -->
+<body class="bg-slate-50 min-h-screen flex flex-col items-center py-4 md:py-8">
+
+  <!-- 타이틀 화면 -->
+  <div id="screen-title" class="max-w-2xl w-full px-6 flex flex-col items-center">
+    <div class="text-center mb-8">
+      <h1 class="text-5xl md:text-6xl font-black text-indigo-600 mb-4 drop-shadow-md">
+        🎵 음표 길이 퍼즐 🧩
+      </h1>
+      <p class="text-xl md:text-2xl text-slate-600 font-bold mt-2">
+        악보를 보고 음표의 길이만큼 색칠해보아요!
+      </p>
+    </div>
+
+    <!-- 튜토리얼 (게임 방법) 버튼 -->
+    <div class="w-full mb-8">
+      <button id="btn-open-tutorial" class="w-full bg-amber-400 hover:bg-amber-300 text-amber-900 font-black text-2xl md:text-3xl py-4 md:py-6 rounded-3xl shadow-[0_6px_0_#d97706] active:translate-y-[6px] active:shadow-none transition-all flex items-center justify-center gap-4">
+        <span class="text-4xl md:text-5xl">📖</span> 직접 해보는 튜토리얼
+      </button>
+    </div>
+
+    <!-- 난이도 선택 버튼 -->
+    <div id="level-buttons" class="w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- 자바스크립트로 버튼 생성됨 -->
+    </div>
+  </div>
+
+  <!-- 게임 화면 -->
+  <div id="screen-game" class="flex flex-col items-center w-full max-w-3xl mx-auto px-2 md:px-4 relative hidden">
+    
+    <!-- 튜토리얼 지시문 영역 -->
+    <div id="tutorial-instruction" class="w-full max-w-2xl mb-4 bg-amber-100 p-4 md:p-6 rounded-2xl md:rounded-3xl shadow-md border-4 border-amber-300 text-center hidden">
+      <p id="tutorial-text" class="text-amber-900 font-bold text-lg md:text-2xl leading-relaxed whitespace-pre-line"></p>
+    </div>
+
+    <!-- 상단 정보 (일반 게임용) - 높이 축소 -->
+    <div id="game-info-header" class="flex justify-between items-center w-full max-w-2xl mb-4 bg-white p-3 md:p-4 rounded-2xl shadow-sm border-2 border-slate-200">
+      <div class="text-center">
+        <span class="text-slate-500 font-bold text-sm md:text-base block mb-1">도전 기회</span>
+        <div id="attempt-display" class="text-2xl md:text-3xl font-black text-rose-500 leading-none">❤️❤️</div>
+      </div>
+      <div class="text-center">
+        <span id="level-display" class="px-4 py-1 rounded-full text-white font-bold md:text-lg">
+          보통
+        </span>
+        <div id="round-display" class="text-slate-700 font-bold mt-1 md:text-lg">
+          문제 1 / 10
+        </div>
+      </div>
+    </div>
+
+    <!-- 악보 영역 - 세로 높이 최적화 -->
+    <div class="w-full bg-white rounded-2xl shadow-md border-4 border-slate-700 p-4 md:p-6 mb-4 relative">
+      <h3 class="text-center text-slate-500 font-bold mb-2 md:mb-4 text-sm md:text-lg">아래 악보를 보고 소리가 나는 박자를 모두 칠해주세요!</h3>
+      
+      <div class="relative h-32 md:h-48 flex items-center justify-center border-l-4 border-r-4 border-black px-2 md:px-4 overflow-hidden bg-amber-50">
+        <!-- 완벽한 중앙 가로선 -->
+        <div class="absolute inset-0 flex items-center px-1 pointer-events-none z-0">
+          <div class="w-full border-t-[3px] md:border-t-[4px] border-slate-800"></div>
+        </div>
+        
+        <div class="z-10 flex items-center mr-2 md:mr-6 font-serif text-slate-800 select-none shrink-0">
+          <div class="flex flex-col items-center text-4xl md:text-5xl font-bold leading-[0.8]">
+            <span>4</span>
+            <span>4</span>
+          </div>
+        </div>
+        <!-- 음표 컨테이너 -->
+        <div id="measure-container" class="z-10 flex items-center justify-around flex-1 leading-none font-serif text-slate-900 drop-shadow-md transition-all">
+          <!-- 자바스크립트로 음표 생성됨 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 조작 설명 -->
+    <div class="mb-3 md:mb-4 text-center">
+      <p class="text-indigo-600 font-black text-base md:text-lg bg-indigo-100 inline-block px-4 py-1.5 md:py-2 rounded-full shadow-sm border-2 border-indigo-200">
+        길이가 긴 음표는 박스 칸을 이어서 쭉 드래그해주세요! 👆➡️
+      </p>
+    </div>
+
+    <!-- 블록 그리기 영역 - 높이 축소 -->
+    <div class="w-full flex flex-col items-center mb-4 md:mb-6">
+      <div id="block-container" class="relative w-full max-w-2xl h-20 md:h-28 bg-slate-100 rounded-2xl border-4 border-slate-300 shadow-inner overflow-hidden cursor-crosshair touch-none-custom">
+        <!-- 배경 눈금선 -->
+        <div id="grid-lines" class="absolute inset-0 flex pointer-events-none">
+          <!-- 자바스크립트로 눈금선 생성됨 -->
+        </div>
+
+        <!-- 사용자가 만든 블록들과 임시 블록이 들어갈 곳 -->
+        <div id="user-blocks" class="absolute inset-0 pointer-events-none"></div>
+      </div>
+      
+      <p id="box-hint-text" class="text-slate-500 font-bold mt-2 md:mt-3 text-sm md:text-lg text-center">
+        박스 1칸 = 1박자 길이 ♩
+      </p>
+    </div>
+
+    <!-- 정답 확인 버튼 - 높이 축소 -->
+    <div class="w-full max-w-2xl relative h-16 md:h-20 flex gap-2 md:gap-4">
+      <button id="btn-check" class="w-full h-full rounded-xl md:rounded-2xl font-black text-xl md:text-2xl text-white transition-all bg-blue-500 hover:bg-blue-400 shadow-[0_6px_0_#1e40af] active:translate-y-[6px] active:shadow-[0_0px_0_#1e40af]">
+        정답 확인하기
+      </button>
+    </div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div id="screen-result" class="max-w-md w-full px-6 flex flex-col items-center hidden">
+    <div class="bg-white w-full rounded-3xl p-8 shadow-xl border-4 border-indigo-200 text-center">
+      <h2 id="result-title" class="text-4xl font-black mb-6">결과</h2>
+      
+      <div class="bg-indigo-50 w-full py-8 rounded-2xl mb-8 border-2 border-indigo-100 px-4">
+        <p id="result-message" class="text-slate-700 font-bold text-lg md:text-xl leading-relaxed whitespace-pre-line">
+          메시지
+        </p>
+      </div>
+
+      <button id="btn-restart" class="bg-indigo-500 hover:bg-indigo-400 text-white font-black text-2xl py-4 px-10 rounded-2xl shadow-[0_6px_0_#3730a3] active:translate-y-[6px] active:shadow-none transition-all w-full">
+        처음으로 돌아가기
+      </button>
+    </div>
+  </div>
+
+  <!-- 도움말 (힌트) 오버레이 -->
+  <div id="hint-overlay" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden opacity-0 transition-opacity duration-300">
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden border-4 border-amber-400 flex flex-col max-h-[90vh]">
+      <div class="bg-amber-400 p-3 md:p-4 text-center shrink-0">
+        <h2 class="text-xl md:text-2xl font-black text-white drop-shadow-sm">🎶 음표와 쉼표 길이 안내판 🎶</h2>
+      </div>
+      
+      <div class="p-4 md:p-6 space-y-4 overflow-y-auto bg-amber-50">
+        <p id="hint-message" class="text-center font-bold text-slate-600 mb-2 md:mb-4 bg-white p-2 rounded-xl border-2 border-amber-200 text-sm md:text-base">
+          현재 난이도에서는 박스 1칸이 1박자(♩)입니다!
+        </p>
+        
+        <h3 class="font-black text-lg md:text-xl text-indigo-600 mb-2">🎵 음표 (소리를 내며 색칠하는 곳)</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mb-4 md:mb-6">
+          <div class="bg-white py-2 md:py-3 rounded-xl shadow-sm border-2 border-slate-100 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif">𝅝</span>
+            <span class="font-bold text-sm md:text-base mt-1">온음표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">4박자</span>
+          </div>
+          <div class="bg-white py-2 md:py-3 rounded-xl shadow-sm border-2 border-slate-100 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif">𝅗𝅥.</span>
+            <span class="font-bold text-sm md:text-base mt-1">점2분음표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">3박자</span>
+          </div>
+          <div class="bg-white py-2 md:py-3 rounded-xl shadow-sm border-2 border-slate-100 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif">𝅗𝅥</span>
+            <span class="font-bold text-sm md:text-base mt-1">2분음표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">2박자</span>
+          </div>
+          <div class="bg-white py-2 md:py-3 rounded-xl shadow-sm border-2 border-slate-100 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif">♩.</span>
+            <span class="font-bold text-sm md:text-base mt-1">점4분음표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">한박자 반</span>
+          </div>
+          <div class="bg-white py-2 md:py-3 rounded-xl shadow-sm border-2 border-slate-100 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif">♩</span>
+            <span class="font-bold text-sm md:text-base mt-1">4분음표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">1박자</span>
+          </div>
+          <div class="bg-white py-2 md:py-3 rounded-xl shadow-sm border-2 border-slate-100 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif">♪.</span>
+            <span class="font-bold text-sm md:text-base mt-1">점8분음표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">반박자 반</span>
+          </div>
+          <div class="bg-white py-2 md:py-3 rounded-xl shadow-sm border-2 border-slate-100 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif">♪</span>
+            <span class="font-bold text-sm md:text-base mt-1">8분음표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">반박자</span>
+          </div>
+          <div class="bg-white py-2 md:py-3 rounded-xl shadow-sm border-2 border-slate-100 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif">𝅘𝅥𝅯</span>
+            <span class="font-bold text-sm md:text-base mt-1">16분음표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">반의 반박자</span>
+          </div>
+        </div>
+
+        <h3 class="font-black text-lg md:text-xl text-rose-500 mb-2">🤫 쉼표 (색칠하지 않고 비워두는 곳)</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
+          <div class="bg-slate-100 py-2 md:py-3 rounded-xl shadow-inner border-2 border-slate-200 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif text-slate-700">𝄼</span>
+            <span class="font-bold text-sm md:text-base mt-1 text-slate-700">2분쉼표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">2박자 쉼</span>
+          </div>
+          <div class="bg-slate-100 py-2 md:py-3 rounded-xl shadow-inner border-2 border-slate-200 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif text-slate-700">𝄽</span>
+            <span class="font-bold text-sm md:text-base mt-1 text-slate-700">4분쉼표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">1박자 쉼</span>
+          </div>
+          <div class="bg-slate-100 py-2 md:py-3 rounded-xl shadow-inner border-2 border-slate-200 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif text-slate-700">𝄾</span>
+            <span class="font-bold text-sm md:text-base mt-1 text-slate-700">8분쉼표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">반박자 쉼</span>
+          </div>
+          <div class="bg-slate-100 py-2 md:py-3 rounded-xl shadow-inner border-2 border-slate-200 flex flex-col items-center">
+            <span class="text-3xl md:text-4xl font-serif text-slate-700">𝄿</span>
+            <span class="font-bold text-sm md:text-base mt-1 text-slate-700">16분쉼표</span>
+            <span class="text-slate-500 font-bold text-xs md:text-sm">반의 반박자 쉼</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 md:p-4 bg-white border-t-2 border-slate-100 shrink-0">
+        <button id="btn-close-hint" class="w-full bg-amber-500 hover:bg-amber-400 text-white font-black text-lg md:text-xl py-3 rounded-xl shadow-[0_4px_0_#d97706] active:translate-y-[4px] active:shadow-none transition-all">
+          마지막으로 다시 도전하기!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- 데이터 및 설정 ---
+    const NOTE_DEFS = {
+      '16분음표': { duration: 0.25, isRest: false, symbol: '𝅘𝅥𝅯', name: '16분음표', color: '#f43f5e' },
+      '8분음표': { duration: 0.5, isRest: false, symbol: '♪', name: '8분음표', color: '#f472b6' },
+      '점8분음표': { duration: 0.75, isRest: false, symbol: '♪.', name: '점8분음표', color: '#fb7185' },
+      '4분음표': { duration: 1.0, isRest: false, symbol: '♩', name: '4분음표', color: '#4ade80' },
+      '점4분음표': { duration: 1.5, isRest: false, symbol: '♩.', name: '점4분음표', color: '#a855f7' },
+      '2분음표': { duration: 2.0, isRest: false, symbol: '𝅗𝅥', name: '2분음표', color: '#60a5fa' },
+      '점2분음표': { duration: 3.0, isRest: false, symbol: '𝅗𝅥.', name: '점2분음표', color: '#c084fc' },
+      '온음표': { duration: 4.0, isRest: false, symbol: '𝅝', name: '온음표', color: '#fbbf24' },
+      '16분쉼표': { duration: 0.25, isRest: true, symbol: '𝄿', name: '16분쉼표', color: 'transparent' },
+      '8분쉼표': { duration: 0.5, isRest: true, symbol: '𝄾', name: '8분쉼표', color: 'transparent' },
+      '4분쉼표': { duration: 1.0, isRest: true, symbol: '𝄽', name: '4분쉼표', color: 'transparent' },
+      '2분쉼표': { duration: 2.0, isRest: true, symbol: '𝄼', name: '2분쉼표', color: 'transparent' }
+    };
+
+    const LEVELS = {
+      '쉬움': { 
+        allowed: ['4분음표', '4분음표', '2분음표', '4분쉼표'], 
+        minNotes: 3, boxCount: 4, totalRounds: 5, colorClass: 'bg-green-400', hoverClass: 'hover:bg-green-500', cleared: false 
+      },
+      '보통': { 
+        allowed: ['8분음표', '8분음표', '4분음표', '2분음표', '4분쉼표'], 
+        minNotes: 4, boxCount: 8, totalRounds: 7, colorClass: 'bg-blue-400', hoverClass: 'hover:bg-blue-500', cleared: false 
+      },
+      '어려움': { 
+        allowed: ['8분음표', '8분음표', '점4분음표', '4분음표', '8분쉼표', '4분쉼표'], 
+        minNotes: 5, boxCount: 8, totalRounds: 10, colorClass: 'bg-orange-400', hoverClass: 'hover:bg-orange-500', cleared: false 
+      },
+      '매우어려움': { 
+        allowed: ['8분음표', '8분음표', '8분음표', '점4분음표', '4분음표', '8분쉼표', '8분쉼표', '4분쉼표'], 
+        minNotes: 6, boxCount: 8, totalRounds: 10, colorClass: 'bg-red-500', hoverClass: 'hover:bg-red-600', cleared: false 
+      },
+      '지옥난이도': { 
+        allowed: ['16분음표', '16분음표', '8분음표', '점8분음표', '4분음표', '16분쉼표', '8분쉼표'], 
+        minNotes: 8, boxCount: 16, totalRounds: 15, colorClass: 'bg-purple-600', hoverClass: 'hover:bg-purple-700', cleared: false 
+      },
+      '불지옥난이도': {
+        allowed: ['16분음표', '16분음표', '16분음표', '16분쉼표', '16분쉼표', '8분음표', '점8분음표', '8분쉼표'],
+        minNotes: 12, boxCount: 16, totalRounds: 20, colorClass: 'bg-slate-900', hoverClass: 'hover:bg-black', cleared: false
+      }
+    };
+
+    // --- 튜토리얼 데이터 ---
+    const TUTORIAL_STAGES = [
+      {
+        text: "환영해요! 🎵 먼저 기본을 배워볼까요?\n4분음표(♩)는 딱 1박자 길이예요.\n아래 악보를 보고 4칸을 각각 한 번씩 눌러서 모두 색칠해보세요.",
+        measure: ['4분음표', '4분음표', '4분음표', '4분음표'],
+        boxCount: 4
+      },
+      {
+        text: "아주 좋아요! 👍 이번엔 길이가 긴 음표예요.\n2분음표(𝅗𝅥)는 2박자 길이라서 박스 두 칸을 차지해요.\n마우스나 손가락으로 2칸을 길게 이어서 드래그해 보세요!",
+        measure: ['2분음표', '2분음표'],
+        boxCount: 4
+      },
+      {
+        text: "완벽해요! ✨ 마지막으로 쉼표를 알아볼까요?\n4분쉼표(𝄽)는 소리가 나지 않아요.\n쉼표가 있는 자리는 빈칸으로 놔두고 음표만 색칠해보세요.",
+        measure: ['4분음표', '4분쉼표', '4분음표', '4분쉼표'],
+        boxCount: 4
+      }
+    ];
+
+    // --- 전역 상태 변수 ---
+    let audioCtx = null;
+    let selectedLevelKey = null;
+    let levelData = null;
+    let currentRound = 1;
+    let attempt = 1;
+    let measure = [];
+    let correctBlocks = [];
+    let userBlocks = [];
+    
+    let isTutorialMode = false;
+    let tutorialStage = 0;
+
+    let dragStart = null;
+    let dragCurrent = null;
+    let isDeleting = false;
+    let feedback = null;
+    let loopTimeout = null;
+
+    // --- DOM 요소 참조 ---
+    const screenTitle = document.getElementById('screen-title');
+    const screenGame = document.getElementById('screen-game');
+    const screenResult = document.getElementById('screen-result');
+    const levelButtonsContainer = document.getElementById('level-buttons');
+    const attemptDisplay = document.getElementById('attempt-display');
+    const levelDisplay = document.getElementById('level-display');
+    const roundDisplay = document.getElementById('round-display');
+    const measureContainer = document.getElementById('measure-container');
+    const blockContainer = document.getElementById('block-container');
+    const gridLines = document.getElementById('grid-lines');
+    const userBlocksContainer = document.getElementById('user-blocks');
+    const boxHintText = document.getElementById('box-hint-text');
+    const btnCheck = document.getElementById('btn-check');
+    const resultTitle = document.getElementById('result-title');
+    const resultMessage = document.getElementById('result-message');
+    const btnRestart = document.getElementById('btn-restart');
+    const hintOverlay = document.getElementById('hint-overlay');
+    const btnCloseHint = document.getElementById('btn-close-hint');
+    const hintMessage = document.getElementById('hint-message');
+    const btnOpenTutorial = document.getElementById('btn-open-tutorial');
+    const tutorialInstruction = document.getElementById('tutorial-instruction');
+    const tutorialText = document.getElementById('tutorial-text');
+    const gameInfoHeader = document.getElementById('game-info-header');
+
+    // --- 오디오 함수 ---
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playSound(type) {
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const time = audioCtx.currentTime;
+      
+      if (type === 'click') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, time);
+        gain.gain.setValueAtTime(0.2, time);
+        gain.gain.exponentialRampToValueAtTime(0.01, time + 0.1);
+        osc.start(time);
+        osc.stop(time + 0.1);
+      } else if (type === 'incorrect') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(200, time);
+        osc.frequency.exponentialRampToValueAtTime(150, time + 0.3);
+        gain.gain.setValueAtTime(0.3, time);
+        gain.gain.linearRampToValueAtTime(0, time + 0.3);
+        osc.start(time);
+        osc.stop(time + 0.3);
+      }
+    }
+
+    function playMelody(currentMeasure) {
+      initAudio();
+      const ctx = audioCtx;
+      const beatDuration = 0.6;
+      let startTime = ctx.currentTime + 0.1;
+      let blockIndex = 0; 
+
+      for (let i = 0; i < 4; i++) {
+        const tickTime = startTime + i * beatDuration;
+        const tickOsc = ctx.createOscillator();
+        const tickGain = ctx.createGain();
+        tickOsc.connect(tickGain);
+        tickGain.connect(ctx.destination);
+        
+        tickOsc.type = 'sine';
+        tickOsc.frequency.value = (i === 0) ? 1000 : 800;
+        
+        tickGain.gain.setValueAtTime(0, tickTime);
+        tickGain.gain.linearRampToValueAtTime(0.8, tickTime + 0.005);
+        tickGain.gain.exponentialRampToValueAtTime(0.001, tickTime + 0.05);
+        
+        tickOsc.start(tickTime);
+        tickOsc.stop(tickTime + 0.05);
+      }
+
+      currentMeasure.forEach((noteKey) => {
+        const def = NOTE_DEFS[noteKey];
+        const noteDuration = def.duration * beatDuration;
+        const startDelayMs = (startTime - ctx.currentTime) * 1000;
+
+        if (!def.isRest) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.type = 'sine'; 
+          osc.frequency.value = 523.25;
+
+          gain.gain.setValueAtTime(0, startTime);
+          gain.gain.linearRampToValueAtTime(0.6, startTime + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + noteDuration - 0.01);
+
+          osc.start(startTime);
+          osc.stop(startTime + noteDuration);
+
+          const currentBlockId = `user-block-${blockIndex}`;
+          
+          setTimeout(() => {
+            if (!audioCtx) return;
+            const el = document.getElementById(currentBlockId);
+            if (el) {
+              el.classList.add('-translate-y-2', 'md:-translate-y-3', 'scale-[1.05]');
+              el.style.zIndex = '20';
+              el.firstElementChild.classList.remove('bg-green-500', 'border-green-700');
+              el.firstElementChild.classList.add('bg-yellow-400', 'border-yellow-600', 'shadow-[0_10px_20px_rgba(0,0,0,0.3)]');
+            }
+          }, Math.max(0, startDelayMs));
+
+          setTimeout(() => {
+            if (!audioCtx) return;
+            const el = document.getElementById(currentBlockId);
+            if (el) {
+              el.classList.remove('-translate-y-2', 'md:-translate-y-3', 'scale-[1.05]');
+              el.style.zIndex = '10';
+              el.firstElementChild.classList.remove('bg-yellow-400', 'border-yellow-600', 'shadow-[0_10px_20px_rgba(0,0,0,0.3)]');
+              el.firstElementChild.classList.add('bg-green-500', 'border-green-700');
+            }
+          }, Math.max(0, startDelayMs + (noteDuration * 1000) - 50));
+
+          blockIndex++;
+        }
+        startTime += noteDuration;
+      });
+      return startTime - ctx.currentTime;
+    }
+
+    function startMelodyLoop() {
+      const playTime = playMelody(measure);
+      loopTimeout = setTimeout(() => {
+        startMelodyLoop();
+      }, (playTime * 1000) + 500); 
+    }
+
+    function stopMelodyLoop() {
+      if (loopTimeout) {
+        clearTimeout(loopTimeout);
+        loopTimeout = null;
+      }
+      if (audioCtx) {
+        audioCtx.close();
+        audioCtx = null;
+      }
+    }
+
+    // --- 화면 초기화 및 렌더링 ---
+    function createLevelButtons() {
+      levelButtonsContainer.innerHTML = '';
+      for (const [key, data] of Object.entries(LEVELS)) {
+        const btn = document.createElement('button');
+        btn.className = `relative py-4 md:py-6 rounded-2xl md:rounded-3xl text-white font-black text-2xl md:text-3xl transition-transform hover:-translate-y-1 shadow-[0_6px_0_rgba(0,0,0,0.2)] active:translate-y-[6px] active:shadow-none ${data.colorClass} ${data.hoverClass}`;
+        
+        const clearedBadge = data.cleared 
+          ? `<div class="absolute -top-3 -right-3 bg-yellow-400 text-yellow-900 font-bold px-2 py-1 rounded-full border-2 border-white shadow-md transform rotate-12 text-xs md:text-sm z-10">해결! 🌟</div>` 
+          : '';
+
+        btn.innerHTML = `
+          ${clearedBadge}
+          ${key}
+          <span class="block text-sm md:text-base font-normal mt-1 md:mt-2 opacity-90">
+            ${data.boxCount}칸 기준 / 총 ${data.totalRounds}문제
+          </span>
+        `;
+        btn.onclick = () => startGame(key);
+        levelButtonsContainer.appendChild(btn);
+      }
+    }
+
+    btnOpenTutorial.addEventListener('click', () => {
+      initAudio();
+      isTutorialMode = true;
+      tutorialStage = 0;
+      
+      screenTitle.classList.add('hidden');
+      screenGame.classList.remove('hidden');
+      
+      tutorialInstruction.classList.remove('hidden');
+      gameInfoHeader.classList.add('hidden');
+      
+      setupTutorialStage();
+    });
+
+    function setupTutorialStage() {
+      const stage = TUTORIAL_STAGES[tutorialStage];
+      tutorialText.innerText = stage.text;
+      
+      levelData = { boxCount: stage.boxCount, totalRounds: TUTORIAL_STAGES.length };
+      
+      boxHintText.textContent = stage.boxCount === 4 ? '박스 1칸 = 1박자 길이 ♩' : '박스 1칸 = 반박자 길이 ♪';
+      
+      gridLines.innerHTML = '';
+      for (let i = 0; i < stage.boxCount; i++) {
+        const line = document.createElement('div');
+        line.className = 'flex-1 border-r-2 border-slate-200 last:border-r-0 h-full';
+        gridLines.appendChild(line);
+      }
+
+      measure = stage.measure;
+      
+      correctBlocks = [];
+      const beatPerBox = 4.0 / stage.boxCount;
+      let currentBoxIdx = 0;
+
+      measure.forEach(noteKey => {
+        const def = NOTE_DEFS[noteKey];
+        const boxLength = Math.round(def.duration / beatPerBox);
+        if (!def.isRest) {
+          correctBlocks.push({ start: currentBoxIdx, length: boxLength });
+        }
+        currentBoxIdx += boxLength;
+      });
+
+      userBlocks = [];
+      feedback = null;
+      dragStart = null;
+      dragCurrent = null;
+      
+      updateUI();
+    }
+
+    function startGame(key) {
+      initAudio();
+      isTutorialMode = false;
+      selectedLevelKey = key;
+      levelData = LEVELS[key];
+      currentRound = 1;
+      attempt = 1;
+      
+      screenTitle.classList.add('hidden');
+      screenGame.classList.remove('hidden');
+      
+      tutorialInstruction.classList.add('hidden');
+      gameInfoHeader.classList.remove('hidden');
+      
+      levelDisplay.textContent = key;
+      levelDisplay.className = `px-4 py-1 rounded-full text-white font-bold md:text-lg ${levelData.colorClass}`;
+      
+      boxHintText.textContent = levelData.boxCount === 4 ? '박스 1칸 = 1박자 길이 ♩' : levelData.boxCount === 8 ? '박스 1칸 = 반박자 길이 ♪' : '박스 1칸 = 반의 반박자 길이 𝅘𝅥𝅯';
+      hintMessage.textContent = levelData.boxCount === 4 ? '현재 난이도에서는 박스 1칸이 1박자(♩)입니다!' : levelData.boxCount === 8 ? '현재 난이도에서는 박스 1칸이 반박자(♪)입니다!' : '현재 난이도에서는 박스 1칸이 반의 반박자(𝅘𝅥𝅯)입니다!';
+      
+      gridLines.innerHTML = '';
+      for (let i = 0; i < levelData.boxCount; i++) {
+        const line = document.createElement('div');
+        line.className = 'flex-1 border-r-2 border-slate-200 last:border-r-0 h-full';
+        gridLines.appendChild(line);
+      }
+
+      generateQuestion();
+    }
+
+    function generateQuestion() {
+      let validMeasure = false;
+      let attemptCount = 0;
+
+      while (!validMeasure) {
+        attemptCount++;
+        let beatsLeft = 4.0;
+        measure = [];
+        let hasNote = false;
+
+        while (beatsLeft > 0) {
+          const validNotes = levelData.allowed.filter(n => NOTE_DEFS[n].duration <= beatsLeft);
+          if (validNotes.length === 0) break; 
+          
+          const chosen = validNotes[Math.floor(Math.random() * validNotes.length)];
+          measure.push(chosen);
+          beatsLeft -= NOTE_DEFS[chosen].duration;
+          
+          if (!NOTE_DEFS[chosen].isRest) hasNote = true;
+
+          if (beatsLeft === 0 && !hasNote) {
+            measure.pop();
+            beatsLeft += NOTE_DEFS[chosen].duration;
+            const validOnlyNotes = validNotes.filter(n => !NOTE_DEFS[n].isRest);
+            if(validOnlyNotes.length > 0) {
+                const forcedNote = validOnlyNotes[Math.floor(Math.random() * validOnlyNotes.length)];
+                measure.push(forcedNote);
+                beatsLeft -= NOTE_DEFS[forcedNote].duration;
+            }
+          }
+        }
+
+        const min = levelData.minNotes || 0;
+        if (measure.length >= min || attemptCount > 100) {
+          validMeasure = true;
+        }
+      }
+
+      correctBlocks = [];
+      const beatPerBox = 4.0 / levelData.boxCount;
+      let currentBoxIdx = 0;
+
+      measure.forEach(noteKey => {
+        const def = NOTE_DEFS[noteKey];
+        const boxLength = Math.round(def.duration / beatPerBox);
+        if (!def.isRest) {
+          correctBlocks.push({ start: currentBoxIdx, length: boxLength });
+        }
+        currentBoxIdx += boxLength;
+      });
+
+      userBlocks = [];
+      feedback = null;
+      attempt = 1;
+      dragStart = null;
+      dragCurrent = null;
+      
+      updateUI();
+    }
+
+    function updateUI() {
+      if (!isTutorialMode) {
+        attemptDisplay.textContent = attempt === 1 ? '❤️❤️' : '🤍❤️';
+        roundDisplay.textContent = `문제 ${currentRound} / ${levelData.totalRounds}`;
+      }
+      
+      // 음표 개수에 따라 악보 폰트 크기를 조절하여 화면 밖으로 삐져나가는 것 방지
+      let noteSizeClass = "";
+      if (measure.length >= 14) {
+        noteSizeClass = "text-[2.5rem] md:text-[3.5rem]";
+      } else if (measure.length >= 10) {
+        noteSizeClass = "text-[3rem] md:text-[4.5rem]";
+      } else if (measure.length >= 6) {
+        noteSizeClass = "text-[4.5rem] md:text-[6rem]";
+      } else {
+        noteSizeClass = "text-[6rem] md:text-[8rem]";
+      }
+      
+      measureContainer.className = `z-10 flex items-center justify-around flex-1 ${noteSizeClass} leading-none font-serif text-slate-900 drop-shadow-md transition-all`;
+
+      measureContainer.innerHTML = '';
+      measure.forEach(noteKey => {
+        const def = NOTE_DEFS[noteKey];
+        const noteDiv = document.createElement('div');
+        // shrink-0 추가하여 글씨 찌그러짐 방지
+        noteDiv.className = 'flex flex-col items-center justify-center group relative shrink-0';
+        
+        const symbolSpan = document.createElement('span');
+        symbolSpan.className = def.isRest ? 'text-slate-600' : 'text-black';
+        symbolSpan.textContent = def.symbol;
+        
+        const tooltip = document.createElement('div');
+        tooltip.className = 'absolute -top-10 md:-top-12 opacity-0 group-hover:opacity-100 transition-opacity bg-black text-white text-xs md:text-sm px-2 py-1 rounded whitespace-nowrap pointer-events-none z-20 font-["Jua"]';
+        tooltip.textContent = def.name;
+        
+        noteDiv.appendChild(symbolSpan);
+        noteDiv.appendChild(tooltip);
+        measureContainer.appendChild(noteDiv);
+      });
+
+      renderBlocks();
+      updateCheckButton();
+    }
+
+    function renderBlocks() {
+      userBlocksContainer.innerHTML = '';
+      const boxCount = levelData.boxCount;
+
+      userBlocks.forEach((block, idx) => {
+        const blockDiv = document.createElement('div');
+        blockDiv.id = `user-block-${idx}`;
+        let classes = 'absolute top-0 h-full p-1 transition-all duration-200 transform z-10 '; 
+        
+        if (feedback === 'incorrect' || feedback === 'almost') classes += 'animate-pulse';
+        blockDiv.className = classes;
+        blockDiv.style.left = `${(block.start / boxCount) * 100}%`;
+        blockDiv.style.width = `${(block.length / boxCount) * 100}%`;
+
+        let innerClasses = 'w-full h-full rounded-lg md:rounded-xl flex items-center justify-center shadow-md border-[3px] md:border-4 transition-all duration-200 ';
+        if (feedback === 'correct') innerClasses += 'bg-green-500 border-green-700';
+        else if (feedback === 'incorrect' || feedback === 'almost') innerClasses += 'bg-red-400 border-red-600';
+        else innerClasses += 'bg-indigo-500 border-indigo-700';
+
+        const innerDiv = document.createElement('div');
+        innerDiv.className = innerClasses;
+        
+        if (block.length >= 2) {
+          const noteSpan = document.createElement('span');
+          const sizeClass = boxCount === 16 ? 'text-lg md:text-xl' : 'text-2xl md:text-3xl';
+          noteSpan.className = `text-white ${sizeClass} font-black opacity-80 leading-none`;
+          noteSpan.textContent = '♪';
+          innerDiv.appendChild(noteSpan);
+        }
+
+        blockDiv.appendChild(innerDiv);
+        userBlocksContainer.appendChild(blockDiv);
+      });
+
+      if (dragStart !== null && dragCurrent !== null && !isDeleting) {
+        const start = Math.min(dragStart, dragCurrent);
+        const length = Math.max(dragStart, dragCurrent) - start + 1;
+        
+        const tempBlock = document.createElement('div');
+        tempBlock.className = 'absolute top-0 h-full p-1 pointer-events-none';
+        tempBlock.style.left = `${(start / boxCount) * 100}%`;
+        tempBlock.style.width = `${(length / boxCount) * 100}%`;
+        
+        const innerTemp = document.createElement('div');
+        innerTemp.className = 'w-full h-full rounded-lg md:rounded-xl bg-indigo-300 border-[3px] md:border-4 border-indigo-400 opacity-70';
+        tempBlock.appendChild(innerTemp);
+        userBlocksContainer.appendChild(tempBlock);
+      }
+    }
+
+    function updateCheckButton() {
+      if (isTutorialMode && feedback === 'correct') {
+        btnCheck.disabled = true;
+      } else {
+        btnCheck.disabled = (feedback !== null && feedback !== 'correct');
+      }
+      
+      let classes = 'w-full h-full rounded-xl md:rounded-2xl font-black text-xl md:text-2xl text-white transition-all ';
+      if (feedback === null) {
+        classes += 'bg-blue-500 hover:bg-blue-400 shadow-[0_6px_0_#1e40af] active:translate-y-[6px] active:shadow-[0_0px_0_#1e40af] cursor-pointer';
+        btnCheck.textContent = '정답 확인하기';
+      } else {
+        if (feedback === 'correct') {
+          if (isTutorialMode) {
+            classes += 'bg-green-500 translate-y-[6px] shadow-none cursor-not-allowed ';
+            btnCheck.textContent = '최고예요! 👏';
+          } else {
+            classes += 'bg-blue-500 hover:bg-blue-400 shadow-[0_6px_0_#1e40af] active:translate-y-[6px] active:shadow-[0_0px_0_#1e40af] cursor-pointer';
+            btnCheck.textContent = '다음 문제로 ➡️';
+          }
+        } else if (feedback === 'almost') {
+          classes += 'bg-amber-500 translate-y-[6px] shadow-none cursor-not-allowed ';
+          btnCheck.textContent = isTutorialMode ? '다시 해볼까요? 🔄' : '틀렸어요! 힌트를 확인해볼까요?';
+        } else {
+          classes += 'bg-red-500 translate-y-[6px] shadow-none cursor-not-allowed ';
+          btnCheck.textContent = '정답이 아니에요! 게임 오버 💦';
+        }
+      }
+      btnCheck.className = classes;
+    }
+
+    // --- 드래그 이벤트 핸들러 ---
+    function getPointerIndex(clientX) {
+      const rect = blockContainer.getBoundingClientRect();
+      let x = clientX - rect.left;
+      x = Math.max(0, Math.min(x, rect.width - 1));
+      return Math.floor(x / (rect.width / levelData.boxCount));
+    }
+
+    blockContainer.addEventListener('pointerdown', (e) => {
+      if (feedback !== null || (!isTutorialMode && !hintOverlay.classList.contains('hidden'))) return;
+      
+      blockContainer.setPointerCapture(e.pointerId);
+      playSound('click');
+      const idx = getPointerIndex(e.clientX);
+      
+      const existing = userBlocks.find(b => idx >= b.start && idx < b.start + b.length);
+      if (existing) {
+        isDeleting = true;
+        dragStart = idx;
+      } else {
+        isDeleting = false;
+        dragStart = idx;
+        dragCurrent = idx;
+      }
+      renderBlocks();
+    });
+
+    blockContainer.addEventListener('pointermove', (e) => {
+      if (dragStart === null || isDeleting || feedback !== null) return;
+      dragCurrent = getPointerIndex(e.clientX);
+      renderBlocks();
+    });
+
+    function handlePointerUp(e) {
+      if (dragStart === null) return;
+      blockContainer.releasePointerCapture(e.pointerId);
+
+      if (isDeleting) {
+        userBlocks = userBlocks.filter(b => !(dragStart >= b.start && dragStart < b.start + b.length));
+      } else if (dragCurrent !== null) {
+        const start = Math.min(dragStart, dragCurrent);
+        const end = Math.max(dragStart, dragCurrent);
+        const length = end - start + 1;
+        
+        userBlocks = userBlocks.filter(b => {
+          const bEnd = b.start + b.length - 1;
+          return bEnd < start || b.start > end;
+        });
+        
+        userBlocks.push({ start, length });
+      }
+      
+      dragStart = null;
+      dragCurrent = null;
+      isDeleting = false;
+      renderBlocks();
+    }
+
+    blockContainer.addEventListener('pointerup', handlePointerUp);
+    blockContainer.addEventListener('pointercancel', handlePointerUp);
+
+    // --- 정답 확인 및 흐름 제어 ---
+    btnCheck.addEventListener('click', () => {
+      if (feedback === 'correct') {
+        stopMelodyLoop();
+        if (!isTutorialMode) {
+          if (currentRound < levelData.totalRounds) {
+            currentRound++;
+            generateQuestion();
+          } else {
+            endGame(true); 
+          }
+        }
+        return;
+      }
+
+      if (feedback !== null) return;
+
+      const sortedUser = [...userBlocks].sort((a,b) => a.start - b.start);
+      let isCorrect = sortedUser.length === correctBlocks.length;
+      if (isCorrect) {
+        for (let i = 0; i < sortedUser.length; i++) {
+          if (sortedUser[i].start !== correctBlocks[i].start || sortedUser[i].length !== correctBlocks[i].length) {
+            isCorrect = false;
+            break;
+          }
+        }
+      }
+
+      if (isCorrect) {
+        feedback = 'correct';
+        userBlocks = sortedUser; 
+        updateUI();
+        
+        if (isTutorialMode) {
+          tutorialText.innerHTML = "<span class='text-green-600 text-xl md:text-2xl'>정말 잘했어요! 👏 완벽해요!</span>\n잠시 후 다음 설명으로 넘어갑니다.";
+          const playTime = playMelody(measure);
+          
+          setTimeout(() => {
+            if (tutorialStage < TUTORIAL_STAGES.length - 1) {
+              tutorialStage++;
+              setupTutorialStage();
+            } else {
+              isTutorialMode = false;
+              endGame(true, "튜토리얼을 훌륭하게 마쳤어요!\n이제 진짜 난이도에 도전해 보세요!");
+            }
+          }, Math.max(2500, playTime * 1000 + 1000));
+        } else {
+          startMelodyLoop(); 
+        }
+      } else {
+        playSound('incorrect');
+        
+        if (isTutorialMode) {
+          feedback = 'almost';
+          updateUI();
+          tutorialText.innerHTML = "<span class='text-rose-500 text-lg md:text-xl'>아쉬워요! 다시 한 번 설명을 읽어볼까요? 🤔</span>\n\n" + TUTORIAL_STAGES[tutorialStage].text;
+          
+          setTimeout(() => {
+            feedback = null;
+            userBlocks = [];
+            tutorialText.innerText = TUTORIAL_STAGES[tutorialStage].text;
+            updateUI();
+          }, 3000); 
+        } else {
+          if (attempt === 1) {
+            feedback = 'almost';
+            updateUI();
+            setTimeout(() => {
+              hintOverlay.classList.remove('hidden');
+              setTimeout(() => hintOverlay.classList.remove('opacity-0'), 10);
+            }, 800);
+          } else {
+            feedback = 'incorrect';
+            updateUI();
+            setTimeout(() => {
+              endGame(false); 
+            }, 1500);
+          }
+        }
+      }
+    });
+
+    btnCloseHint.addEventListener('click', () => {
+      hintOverlay.classList.add('opacity-0');
+      setTimeout(() => {
+        hintOverlay.classList.add('hidden');
+        feedback = null;
+        attempt = 2; 
+        updateUI();
+      }, 300);
+    });
+
+    function endGame(isClear, customMessage = null) {
+      stopMelodyLoop(); 
+      screenGame.classList.add('hidden');
+      screenResult.classList.remove('hidden');
+      tutorialInstruction.classList.add('hidden');
+      gameInfoHeader.classList.remove('hidden');
+      
+      if(isClear) {
+        if (!isTutorialMode && selectedLevelKey) {
+          LEVELS[selectedLevelKey].cleared = true;
+        }
+        resultTitle.textContent = "성공! 🎉";
+        resultTitle.className = "text-4xl md:text-5xl font-black text-green-500 mb-6";
+        resultMessage.textContent = customMessage || "모든 문제를 맞혀서 난이도를 완벽하게 해결했어요!";
+      } else {
+        resultTitle.textContent = "아쉬워요! 💦";
+        resultTitle.className = "text-4xl md:text-5xl font-black text-rose-500 mb-6";
+        resultMessage.textContent = "틀린 문제가 있어요. 쉼표와 음표의 길이를 다시 확인하고 처음부터 재도전해보세요!";
+      }
+    }
+
+    btnRestart.addEventListener('click', () => {
+      screenResult.classList.add('hidden');
+      screenTitle.classList.remove('hidden');
+      createLevelButtons(); 
+    });
+
+    // --- 초기화 ---
+    createLevelButtons();
+  </script>
+</body>
+</html>
